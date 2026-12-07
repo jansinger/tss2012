@@ -89,19 +89,47 @@ describe('Pictures component', () => {
 			expect(zoomImg.src).toContain(`${folder}/pic2.jpg`);
 		});
 
-		it('keeps Escape inside the dialog so page-level handlers (e.g. Overlay) do not navigate away', async () => {
+		it('keeps Escape and arrow keys inside the dialog so page-level handlers do not react', async () => {
+			// Overlay closes the article on Escape (window), LogbookEntry switches entries on
+			// arrow keys (window), the background gallery's Swiper keyboard listens on document.
 			const { getByRole, container } = await renderReady();
 			const windowKeyDown = vi.fn();
+			const documentKeyDown = vi.fn();
 			window.addEventListener('keydown', windowKeyDown);
+			document.addEventListener('keydown', documentKeyDown);
 
 			await fireEvent.click(getByRole('button', { name: 'Bild 1 von 2 im Vollbild anzeigen' }));
 			const dialog = container.querySelector('dialog') as HTMLDialogElement;
 			await fireEvent.keyDown(dialog, { key: 'Escape' });
+			await fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
 			await fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+			await fireEvent.keyDown(dialog, { key: 'a' });
 
 			window.removeEventListener('keydown', windowKeyDown);
-			expect(windowKeyDown).toHaveBeenCalledOnce();
-			expect(windowKeyDown.mock.calls[0][0].key).toBe('ArrowRight');
+			document.removeEventListener('keydown', documentKeyDown);
+			expect(windowKeyDown.mock.calls.map(([e]) => e.key)).toEqual(['a']);
+			expect(documentKeyDown.mock.calls.map(([e]) => e.key)).toEqual(['a']);
+		});
+
+		it('navigates only the fullscreen swiper with the arrow keys', async () => {
+			const { getByRole, container } = await renderReady();
+
+			await fireEvent.click(getByRole('button', { name: 'Bild 1 von 2 im Vollbild anzeigen' }));
+			const dialog = container.querySelector('dialog') as HTMLDialogElement;
+			const lightboxSwiper = dialog.querySelector('swiper-container') as HTMLElement & {
+				swiper: { slideNext: () => void; slidePrev: () => void };
+			};
+			// The fullscreen swiper must not enable its own document-level keyboard listener
+			// (Swiper's keyboard module is off by default); the dialog drives it instead.
+			expect(lightboxSwiper.hasAttribute('keyboard')).toBe(false);
+			// jsdom does not upgrade the custom element, so provide the Swiper instance
+			lightboxSwiper.swiper = { slideNext: vi.fn(), slidePrev: vi.fn() };
+
+			await fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+			await fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+
+			expect(lightboxSwiper.swiper.slideNext).toHaveBeenCalledOnce();
+			expect(lightboxSwiper.swiper.slidePrev).toHaveBeenCalledOnce();
 		});
 
 		it('closes the dialog via the close button and removes the lightbox swiper', async () => {

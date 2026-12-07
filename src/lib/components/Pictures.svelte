@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/env';
 	import type { PicturesEntity } from '#lib/types.js';
+	import type { SwiperContainer } from 'swiper/element';
 	import { stripHtml } from '#lib/utils/striphtml.js';
 	import Icon from './Icon.svelte';
 
@@ -29,6 +30,9 @@
 
     /** Index of the picture shown in the fullscreen view; null while closed. */
     let lightboxIndex = $state<number | null>(null);
+
+    /** Swiper element inside the fullscreen dialog (exists only while open). */
+    let lightboxSwiper = $state<SwiperContainer>();
 
     // Lazy-load Swiper registration only when component mounts in browser
     $effect(() => {
@@ -60,14 +64,25 @@
     }
 
     /**
-     * Keeps Escape inside the dialog: the browser still closes the modal dialog
-     * natively, but page-level handlers (Overlay closes the article on Escape)
-     * must not react as well.
+     * Keeps Escape and the arrow keys inside the dialog. Page-level handlers must
+     * not react while it is open: Overlay closes the article on Escape and
+     * LogbookEntry switches entries on arrow keys (both on window), and the
+     * background gallery's Swiper keyboard module listens on document.
+     * Escape still closes the modal dialog natively; the arrow keys page the
+     * fullscreen swiper, whose own keyboard module stays disabled for that reason.
      * @param event - Keyboard event from within the dialog
      */
     function handleLightboxKeyDown(event: KeyboardEvent): void {
         if (event.key === 'Escape') {
             event.stopPropagation();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.stopPropagation();
+            event.preventDefault();
+            if (event.key === 'ArrowLeft') {
+                lightboxSwiper?.swiper?.slidePrev();
+            } else {
+                lightboxSwiper?.swiper?.slideNext();
+            }
         }
     }
 
@@ -177,6 +192,7 @@
 		</button>
 		{#if lightboxIndex !== null}
 			<swiper-container
+				bind:this={lightboxSwiper}
 				class="lightbox-swiper"
 				style="--swiper-navigation-color: var(--color-text); --swiper-pagination-color: var(--color-text)"
 				initial-slide={lightboxIndex}
@@ -184,7 +200,6 @@
 				navigation={true}
 				pagination={{ type: 'fraction' }}
 				zoom={{ maxRatio: 4, toggle: true }}
-				keyboard={{ enabled: true }}
 				a11y={{ enabled: true }}
 				loop={false}
 			>
