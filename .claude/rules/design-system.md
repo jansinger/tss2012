@@ -79,6 +79,9 @@ ALWAYS use token z-index values. The layer order is:
 --z-content: 50      (article containers, timeline)
 --z-nav-bar: 100     (sticky sub-navigation)
 --z-skip-link: 9999  (skip-to-main)
+
+--z-lightbox-controls: 10  (close button inside the fullscreen image <dialog>;
+                            the dialog sits in the browser top layer)
 ```
 
 ## New Token Request
