@@ -132,6 +132,28 @@ describe('Pictures component', () => {
 			expect(lightboxSwiper.swiper.slidePrev).toHaveBeenCalledOnce();
 		});
 
+		it('zooms the fullscreen image with a trackpad pinch (ctrl + wheel)', async () => {
+			const { getByRole, container } = await renderReady();
+
+			await fireEvent.click(getByRole('button', { name: 'Bild 1 von 2 im Vollbild anzeigen' }));
+			const dialog = container.querySelector('dialog') as HTMLDialogElement;
+			const lightboxSwiper = dialog.querySelector('swiper-container') as HTMLElement & {
+				swiper: { zoom: { scale: number; in: (ratio: number) => void; out: () => void } };
+			};
+			lightboxSwiper.swiper = { zoom: { scale: 1, in: vi.fn(), out: vi.fn() } };
+
+			const pinch = new WheelEvent('wheel', {
+				deltaY: -50,
+				ctrlKey: true,
+				bubbles: true,
+				cancelable: true
+			});
+			dialog.dispatchEvent(pinch);
+
+			expect(pinch.defaultPrevented).toBe(true);
+			expect(lightboxSwiper.swiper.zoom.in).toHaveBeenCalled();
+		});
+
 		it('closes the dialog via the close button and removes the lightbox swiper', async () => {
 			const { getByRole, container } = await renderReady();
 
