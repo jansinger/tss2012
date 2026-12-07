@@ -3,6 +3,7 @@
 	import type { PicturesEntity } from '#lib/types.js';
 	import type { SwiperContainer } from 'swiper/element';
 	import { stripHtml } from '#lib/utils/striphtml.js';
+	import { attachTrackpadZoom } from '#lib/utils/trackpadZoom.js';
 	import Icon from './Icon.svelte';
 
     /**
@@ -34,6 +35,9 @@
     /** Swiper element inside the fullscreen dialog (exists only while open). */
     let lightboxSwiper = $state<SwiperContainer>();
 
+    /** Maximum zoom factor in the fullscreen view (touch, double-click and trackpad). */
+    const LIGHTBOX_MAX_ZOOM = 4;
+
     // Lazy-load Swiper registration only when component mounts in browser
     $effect(() => {
         if (browser && !swiperReady) {
@@ -42,6 +46,15 @@
                 swiperReady = true;
             });
         }
+    });
+
+    // Swiper's zoom module only understands touch pinches. A trackpad pinch
+    // (ctrl + wheel, or Safari's gesture events) would otherwise zoom the page.
+    $effect(() => {
+        if (!lightbox) return;
+        return attachTrackpadZoom(lightbox, () => lightboxSwiper?.swiper?.zoom, {
+            maxRatio: LIGHTBOX_MAX_ZOOM
+        });
     });
 
     /**
@@ -199,7 +212,7 @@
 				slides-per-view="1"
 				navigation={true}
 				pagination={{ type: 'fraction' }}
-				zoom={{ maxRatio: 4, toggle: true }}
+				zoom={{ maxRatio: LIGHTBOX_MAX_ZOOM, toggle: true }}
 				a11y={{ enabled: true }}
 				loop={false}
 			>
