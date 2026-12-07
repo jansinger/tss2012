@@ -361,6 +361,10 @@
 		swiper-slide {
 			flex-direction: column;
 			overflow: hidden;
+			// Swiper handles swipe and pinch via pointer events. With the default
+			// touch-action the browser claims the two-finger gesture as page zoom
+			// and cancels the pointers, so pinch-to-zoom never reaches Swiper.
+			touch-action: none;
 		}
 
 		.swiper-zoom-container {
