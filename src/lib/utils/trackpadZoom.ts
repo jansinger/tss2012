@@ -16,8 +16,8 @@ export interface ZoomControl {
 }
 
 export interface TrackpadZoomOptions {
+	/** Largest zoom factor; the smallest is always 1 (unzoomed), as zoom.out() resets to 1. */
 	maxRatio: number;
-	minRatio?: number;
 }
 
 /** Safari's non-standard GestureEvent (only the field we read). */
@@ -28,6 +28,9 @@ interface GestureEvent extends Event {
 // How strongly one wheel delta unit changes the scale.
 const WHEEL_ZOOM_SPEED = 0.01;
 
+// Unzoomed scale; Swiper's zoom.out() always returns to it.
+const MIN_RATIO = 1;
+
 /**
  * Listen for trackpad pinches on `target` and apply them to the zoom control
  * returned by `getZoom` (read on every event, so it may change or be missing).
@@ -37,20 +40,20 @@ const WHEEL_ZOOM_SPEED = 0.01;
 export function attachTrackpadZoom(
 	target: HTMLElement,
 	getZoom: () => ZoomControl | undefined,
-	{ maxRatio, minRatio = 1 }: TrackpadZoomOptions
+	{ maxRatio }: TrackpadZoomOptions
 ): () => void {
 	let gestureActive = false;
 	let gestureStartScale = 1;
 
 	function applyScale(zoom: ZoomControl, scale: number): void {
-		const clamped = Math.min(Math.max(scale, minRatio), maxRatio);
-		if (clamped <= minRatio) {
-			if (zoom.scale !== minRatio) zoom.out();
+		const clamped = Math.min(Math.max(scale, MIN_RATIO), maxRatio);
+		if (clamped <= MIN_RATIO) {
+			if (zoom.scale !== MIN_RATIO) zoom.out();
 		} else if (clamped !== zoom.scale) {
 			// zoom.in(ratio) on an unzoomed slide has no stored pan position and
-			// shifts the image towards a corner. zoom.in(minRatio) first stores a
+			// shifts the image towards a corner. zoom.in(MIN_RATIO) first stores a
 			// centred position that the following step scales from.
-			if (zoom.scale <= minRatio) zoom.in(minRatio);
+			if (zoom.scale <= MIN_RATIO) zoom.in(MIN_RATIO);
 			zoom.in(clamped);
 		}
 	}
@@ -67,7 +70,7 @@ export function attachTrackpadZoom(
 	function handleGestureStart(event: Event): void {
 		event.preventDefault();
 		gestureActive = true;
-		gestureStartScale = getZoom()?.scale ?? minRatio;
+		gestureStartScale = getZoom()?.scale ?? MIN_RATIO;
 	}
 
 	function handleGestureChange(event: Event): void {
