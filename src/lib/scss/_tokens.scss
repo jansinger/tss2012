@@ -145,6 +145,8 @@
 	--z-content: 50;
 	--z-nav-bar: 100;
 	--z-skip-link: 9999;
+	// Inside the fullscreen image dialog (top layer, own stacking context)
+	--z-lightbox-controls: 10;
 
 	// ---------------------------------------------------------------------------
 	// TRANSITIONS
